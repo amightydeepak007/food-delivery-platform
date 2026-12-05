@@ -1,0 +1,32 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: restaurant-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/restaurant_service_db
+    username: foodapp_user
+    password: password123
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+    kafka:
+      bootstrap-servers: localhost:9092,localhost:9094,localhost:9095
+      consumer:
+        group-id: restaurant-group
+        auto-offset-reset: earliest
+        key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+        value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+        properties:
+          spring.json.trusted.packages: "*"
+        # Add this explicit producer definition below to allow it to publish events cleanly
+        producer:
+          key-serializer: org.apache.kafka.common.serialization.StringSerializer
+          value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/

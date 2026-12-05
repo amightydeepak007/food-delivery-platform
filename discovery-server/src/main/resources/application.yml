@@ -1,0 +1,15 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    register-with-eureka: false # 👈 Stops the server from registering with itself
+    fetch-registry: false        # 👈 Stops the server from pulling a client list
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/

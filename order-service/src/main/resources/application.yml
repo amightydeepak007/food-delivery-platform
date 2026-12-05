@@ -1,0 +1,59 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://localhost:5433/order_service_db
+    username: foodapp_user
+    password: password123
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+      show-sql: true
+  kafka:
+    bootstrap-servers: localhost:9092,localhost:9094,localhost:9095
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      # Tells Kafka to serialize your OrderEvent object into a clean JSON string
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: order-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      paymentService:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 2
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+
+  json
+  {
+    "recordType": "PartitionRecord",
+    "version": 1,
+    "payload": {
+      "topicId": "5oV7Xz9RQu2aB3c4d5e6f7",
+      "partitionId": 0,
+      "replicas":,
+      "isr":,
+      "leader": 1,
+      "leaderEpoch": 4,
+      "partitionEpoch": 12
+    }
+  }

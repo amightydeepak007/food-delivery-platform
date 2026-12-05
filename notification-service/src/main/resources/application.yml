@@ -1,0 +1,27 @@
+server:
+  port: 8086
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: jdbc:postgresql://localhost:5436/notification_service_db
+    username: foodapp_user
+    password: password123
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  kafka:
+    bootstrap-servers: localhost:9092,localhost:9094,localhost:9095
+    consumer:
+      group-id: notification-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # Tells Kafka to convert incoming JSON text strings back into a Java object
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*" # Allows deserialization of classes across your modules
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
