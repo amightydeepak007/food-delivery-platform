@@ -1,6 +1,6 @@
 # 🍔 Food Delivery Platform — Event-Driven Microservices Architecture
 
-A production-style, distributed food delivery platform built with **Java**, **Spring Boot**, **Spring Cloud**, **Apache Kafka**, **PostgreSQL**, **Redis**, and **Docker**.
+A production-style, distributed food delivery platform built with **Java 21**, **Microservices**, **Spring Boot**, **Spring Cloud**, **Apache Kafka**, **PostgreSQL**, **Redis**, and **Docker**.
 
 This project demonstrates real-world distributed systems patterns—including dynamic service discovery, centralized API routing, event-driven saga workflows, idempotency protection, circuit breakers, and asynchronous notifications—paired with a frontend UI for end-to-end order placement and live tracking.
 
