@@ -75,6 +75,18 @@ services:
       - pg_data_shared:/var/lib/postgresql/data
       - ./init-scripts:/docker-entrypoint-initdb.d
 
+  # --- REDIS (Idempotency, Rate Limiting & Template Cache) ---
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # --- MAILPIT (Local SMTP & Email Web UI) ---
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
   # --- DEBEZIUM KAFKA CONNECT ---
   connect:
@@ -87,7 +99,6 @@ services:
       CONFIG_STORAGE_TOPIC: my_connect_configs
       OFFSET_STORAGE_TOPIC: my_connect_offsets
       STATUS_STORAGE_TOPIC: my_connect_statuses
-      # These topics must be created with your replication factor
       CONFIG_STORAGE_REPLICATION_FACTOR: 3
       OFFSET_STORAGE_REPLICATION_FACTOR: 3
       STATUS_STORAGE_REPLICATION_FACTOR: 3

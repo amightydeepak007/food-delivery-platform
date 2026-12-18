@@ -9,36 +9,42 @@ spring:
     gateway:
       server:
         webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "*"
+                allowedMethods: "*"
+                allowedHeaders: "*"
           routes:
-          - id: user-route
-            uri: lb://user-service
-            predicates:
-              - Path=/api/users/**
+            - id: user-route
+              uri: lb://user-service
+              predicates:
+                - Path=/api/users/**
 
-          - id: restaurant-route
-            uri: lb://restaurant-service
-            predicates:
-              - Path=/api/restaurants/**
+            - id: restaurant-route
+              uri: lb://restaurant-service
+              predicates:
+                - Path=/api/restaurants/**
 
-          - id: order-route
-            uri: lb://order-service
-            predicates:
-              - Path=/api/orders/**
+            - id: order-route
+              uri: lb://order-service
+              predicates:
+                - Path=/api/orders/**
 
-          - id: payment-route
-            uri: lb://payment-service
-            predicates:
-              - Path=/api/payments/**
+            - id: payment-route
+              uri: lb://payment-service
+              predicates:
+                - Path=/api/payments/**
 
-          - id: delivery-service
-            uri: lb://delivery-service
-            predicates:
-              - Path=/api/deliveries/**
+            - id: delivery-service
+              uri: lb://delivery-service
+              predicates:
+                - Path=/api/deliveries/**
 
-          - id: notification-route
-            uri: lb://notification-service
-            predicates:
-              - Path=/api/notifications/**
+            - id: notification-route
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/notifications/**
 
 eureka:
   client:

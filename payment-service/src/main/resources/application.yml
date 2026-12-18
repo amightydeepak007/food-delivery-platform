@@ -1,5 +1,6 @@
 server:
   port: 8084
+
 spring:
   application:
     name: payment-service
@@ -16,14 +17,14 @@ spring:
     bootstrap-servers: localhost:9092,localhost:9094,localhost:9095
     consumer:
       group-id: payment-group
+      auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
       properties:
         spring.json.trusted.packages: "*"
-      # Add this explicit producer definition below to allow it to publish events cleanly
-      producer:
-        key-serializer: org.apache.kafka.common.serialization.StringSerializer
-        value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
 
 eureka:
   client:

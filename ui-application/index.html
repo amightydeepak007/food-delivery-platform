@@ -1,0 +1,297 @@
+cat << 'EOF' > foodpulse.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodPulse • Complete Platform</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #090d16; color: #f1f5f9; }
+    header { background: #0f172a; border-bottom: 1px solid #1e293b; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    h1 { font-size: 18px; font-weight: 800; }
+    h1 span { color: #fb923c; }
+    .nav { display: flex; gap: 8px; align-items: center; font-size: 12px; }
+    .nav a { text-decoration: none; padding: 6px 12px; border-radius: 8px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; font-weight: 600; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+    .tab-btn { padding: 10px 18px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .tab-btn.active { background: #f97316; color: #090d16; border-color: #f97316; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .card h2 { font-size: 15px; color: #fb923c; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
+    input { width: 100%; background: #090d16; border: 1px solid #334155; color: #f8fafc; border-radius: 8px; padding: 9px; font-size: 13px; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 10px; background: linear-gradient(135deg, #f97316, #ea580c); color: #090d16; font-weight: 800; cursor: pointer; font-size: 13px; }
+    .msg { font-size: 12px; font-family: monospace; color: #6ee7b7; word-break: break-all; }
+    .err { color: #fda4af; }
+    .dish { padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #131c31; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .dish.active { border-color: #f97316; background: rgba(249, 115, 22, 0.15); }
+    .box { max-height: 440px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .item { background: #131c31; border: 1px solid #1e293b; border-radius: 10px; padding: 12px; font-size: 12px; }
+    .pill { padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .pill.ok { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+    .pill.bad { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+    .evt { background: #090d16; border-left: 3px solid #f97316; padding: 8px 10px; font-family: monospace; font-size: 11px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🛵 FoodPulse <span>Unified Console</span></h1>
+  <div class="nav">
+    <a href="http://localhost:8761" target="_blank">Eureka (:8761)</a>
+    <a href="http://localhost:8089" target="_blank">AKHQ Kafka (:8089)</a>
+    <a href="http://localhost:8025" target="_blank">Mailpit (:8025)</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button id="tSetup" class="tab-btn active" onclick="showTab('setup')">1. Setup (Register User & Restaurant)</button>
+    <button id="tLive" class="tab-btn" onclick="showTab('live')">2. Live Order & Kafka Dashboard</button>
+  </div>
+
+  <!-- TAB 1: SETUP -->
+  <div id="viewSetup" class="grid-2">
+    <div class="card">
+      <h2>A. Register Customer (POST /api/users)</h2>
+      <div class="row">
+        <div><label>User Name</label><input id="uName" value="Deepak" /></div>
+        <div><label>Mobile</label><input id="uMobile" value="9990077235" /></div>
+      </div>
+      <div class="row">
+        <div><label>Email</label><input id="uEmail" value="deepak@foodpulse.local" /></div>
+        <div><label>Password</label><input id="uPass" type="password" value="Password@123" /></div>
+      </div>
+      <div><label>Address</label><input id="uAddr" value="MG Road, Patna" /></div>
+      <button class="btn" onclick="regUser()">Register User & Save UUID</button>
+      <div id="uMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>B. Register Restaurant & Menu Item</h2>
+      <div class="row">
+        <div><label>Restaurant Name</label><input id="rName" value="Spice Kitchen" /></div>
+        <div><label>Cuisine</label><input id="rCuisine" value="Indian" /></div>
+      </div>
+      <div><label>Restaurant Address</label><input id="rAddr" value="MG Road, Patna" /></div>
+      <div class="row">
+        <div><label>Item Name</label><input id="iName" value="Paneer Tikka" /></div>
+        <div><label>Price (₹)</label><input id="iPrice" type="number" value="250" /></div>
+      </div>
+      <button class="btn" onclick="regRestaurant()">Create Restaurant & Item</button>
+      <div id="rMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: LIVE ORDERS -->
+  <div id="viewLive" class="grid-3 hidden">
+    <div class="card">
+      <h2>Place Customer Order</h2>
+      <div id="menuBox"></div>
+      <div><label>User UUID (blank = Guest)</label><input id="oUserId" /></div>
+      <div class="row">
+        <div><label>Name</label><input id="oName" value="Deepak" /></div>
+        <div><label>Email</label><input id="oEmail" value="deepak@foodpulse.local" /></div>
+      </div>
+      <div class="row">
+        <div><label>Quantity</label><input id="oQty" type="number" value="2" min="1" oninput="calcTotal()" /></div>
+        <div><label>Total (₹)</label><input id="oTotal" readonly value="0" /></div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="simStock" style="width:auto;" /> Simulate Out of Stock</label>
+      <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="simPay" style="width:auto;" /> Simulate Payment Declined</label>
+      <button class="btn" onclick="placeOrder()">Place Order →</button>
+    </div>
+
+    <div class="card">
+      <h2>Live Orders & GPS</h2>
+      <div id="gpsBox" style="font-size:12px;color:#fb923c;font-weight:700;">Awaiting dispatch...</div>
+      <div id="orderBox" class="box"></div>
+    </div>
+
+    <div class="card">
+      <h2>Live Kafka Event Stream</h2>
+      <div id="feedBox" class="box"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:8080';
+  const menu = JSON.parse(localStorage.getItem('fp_menu') || '[]');
+  const user = JSON.parse(localStorage.getItem('fp_user') || 'null');
+  const orders = new Map();
+  let sel = 0;
+
+  if (user) {
+    document.getElementById('oUserId').value = user.userId || '';
+    document.getElementById('oName').value = user.userName || 'Deepak';
+    document.getElementById('oEmail').value = user.email || 'deepak@foodpulse.local';
+  }
+
+  function showTab(t) {
+    document.getElementById('viewSetup').classList.toggle('hidden', t !== 'setup');
+    document.getElementById('viewLive').classList.toggle('hidden', t !== 'live');
+    document.getElementById('tSetup').classList.toggle('active', t === 'setup');
+    document.getElementById('tLive').classList.toggle('active', t === 'live');
+    if (t === 'live') renderMenu();
+  }
+
+  async function regUser() {
+    const m = document.getElementById('uMsg');
+    m.className = 'msg';
+    m.innerText = 'Saving...';
+    try {
+      const r = await fetch(API + '/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userName: document.getElementById('uName').value,
+          email: document.getElementById('uEmail').value,
+          password: document.getElementById('uPass').value,
+          mobileNumber: document.getElementById('uMobile').value,
+          address: document.getElementById('uAddr').value,
+          active: true
+        })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.message || d.error || r.status);
+      const uid = d.userId || d.id;
+      localStorage.setItem('fp_user', JSON.stringify({ userId: uid, userName: d.userName, email: d.email }));
+      document.getElementById('oUserId').value = uid;
+      document.getElementById('oName').value = d.userName;
+      document.getElementById('oEmail').value = d.email;
+      m.innerText = 'Saved! userId = ' + uid;
+    } catch (e) {
+      m.className = 'msg err';
+      m.innerText = 'Error: ' + e.message;
+    }
+  }
+
+  async function regRestaurant() {
+    const m = document.getElementById('rMsg');
+    m.className = 'msg';
+    m.innerText = 'Creating restaurant...';
+    try {
+      const r1 = await fetch(API + '/api/restaurants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          restaurantName: document.getElementById('rName').value,
+          name: document.getElementById('rName').value,
+          address: document.getElementById('rAddr').value,
+          cuisineType: document.getElementById('rCuisine').value,
+          open: true
+        })
+      });
+      const d1 = await r1.json();
+      if (!r1.ok) throw new Error(d1.message || d1.error || r1.status);
+      const restId = d1.restaurantId || d1.id;
+
+            const r2 = await fetch(API + '/api/restaurants/' + restId + '/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('iName').value,
+          itemName: document.getElementById('iName').value,
+          price: Number(document.getElementById('iPrice').value),
+          unitPrice: Number(document.getElementById('iPrice').value),
+          available: true
+        })
+      });
+      const d2 = await r2.json();
+      if (!r2.ok) throw new Error(d2.message || d2.error || r2.status);
+      const itemId = d2.itemId || d2.id;
+
+      menu.push({
+        restaurantId: restId,
+        itemId: itemId,
+        restaurant: d1.restaurantName || d1.name || document.getElementById('rName').value,
+        item: d2.name || d2.itemName || document.getElementById('iName').value,
+        price: d2.unitPrice || d2.price || Number(document.getElementById('iPrice').value)
+      });
+
+      localStorage.setItem('fp_menu', JSON.stringify(menu));
+      sel = menu.length - 1;
+      m.innerText = 'Saved! restaurantId=' + restId + ' | itemId=' + itemId;
+    } catch (e) {
+      m.className = 'msg err';
+      m.innerText = 'Error: ' + e.message;
+    }
+  }
+
+  function renderMenu() {
+    const box = document.getElementById('menuBox');
+    if (!menu.length) {
+      box.innerHTML = '<div style="font-size:12px;color:#94a3b8;">No dishes yet. Create one in Tab 1 first.</div>';
+      return;
+    }
+    box.innerHTML = menu.map(function(d, i) {
+      return '<div class="dish ' + (i === sel ? 'active' : '') + '" onclick="sel=' + i + ';renderMenu()">' +
+        '<div><b>' + d.item + '</b><div style="font-size:11px;color:#94a3b8;">' + d.restaurant + '</div></div>' +
+        '<b style="color:#fb923c;">₹' + d.price + '</b>' +
+      '</div>';
+    }).join('');
+    calcTotal();
+  }
+
+  function calcTotal() {
+    if (!menu.length) return;
+    document.getElementById('oTotal').value = menu[sel].price * Math.max(1, Number(document.getElementById('oQty').value || 1));
+  }
+
+  async function placeOrder() {
+    if (!menu.length) return alert('Register a restaurant & item in Tab 1 first!');
+    const d = menu[sel];
+    const qty = Math.max(1, Number(document.getElementById('oQty').value || 1));
+    const r = await fetch(API + '/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: document.getElementById('oUserId').value.trim() || null,
+        customerName: document.getElementById('oName').value,
+        customerEmail: document.getElementById('oEmail').value,
+        restaurantId: d.restaurantId,
+        itemId: d.itemId,
+        restaurantName: d.restaurant,
+        itemName: d.item,
+        quantity: qty,
+        totalAmount: d.price * qty,
+        simulateOutOfStock: document.getElementById('simStock').checked,
+        simulatePaymentFailure: document.getElementById('simPay').checked
+      })
+    });
+    const o = await r.json();
+    if (!r.ok) return alert('Order failed: ' + (o.message || o.error || r.status));
+    orders.set(o.orderId, o);
+    renderOrders();
+  }
+
+  function renderOrders() {
+    const box = document.getElementById('orderBox');
+    box.innerHTML = Array.from(orders.values()).reverse().map(function(o) {
+      const cls = o.status === 'DELIVERED' ? 'ok' : (o.status && (o.status.includes('CANCEL') || o.status.includes('FAIL')) ? 'bad' : '');
+      return '<div class="item">' +
+        '<div style="display:flex;justify-content:space-between;"><b>' + o.itemName + ' ×' + o.quantity + '</b><span class="pill ' + cls + '">' + o.status + '</span></div>' +
+        '<div style="color:#94a3b8;margin-top:4px;">' + o.restaurantName + ' • ₹' + o.totalAmount + ' • ' + (o.lastMessage || '') + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  const sse = new EventSource(API + '/api/orders/stream');
+  sse.addEventListener('food-event', function(e) {
+    const evt = JSON.parse(e.data);
+    const ex = orders.get(evt.orderId) || { orderId: evt.orderId, ...evt };
+    orders.set(evt.orderId, { ...ex, status: evt.status, lastMessage: evt.message });
+    if (evt.riderLat) {
+      document.getElementById('gpsBox').innerText = evt.riderName + ' (' + evt.riderLat.toFixed(4) + ', ' + evt.riderLng.toFixed(4) + ')';
+    }
+    document.getElementById('feedBox').innerHTML = '<div class="evt"><b>' + evt.status + '</b>: ' + evt.message + '</div>' + document.getElementById('feedBox').innerHTML;
+    renderOrders();
+  });
+</script>
+</body>
+</html>

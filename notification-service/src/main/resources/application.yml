@@ -1,25 +1,47 @@
 server:
   port: 8086
+
 spring:
   application:
     name: notification-service
+  threads:
+    virtual:
+      enabled: true
+
   datasource:
-    url: jdbc:postgresql://localhost:5436/notification_service_db
+    url: jdbc:postgresql://localhost:5432/notification_service_db
     username: foodapp_user
     password: password123
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    open-in-view: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  mail:
+    host: localhost
+    port: 1025
+
   kafka:
     bootstrap-servers: localhost:9092,localhost:9094,localhost:9095
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      acks: all
+      retries: 3
     consumer:
-      group-id: notification-group
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      # Tells Kafka to convert incoming JSON text strings back into a Java object
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      group-id: notification-workers
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
-        spring.json.trusted.packages: "*" # Allows deserialization of classes across your modules
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.trusted.packages: "*"
 
 eureka:
   client:

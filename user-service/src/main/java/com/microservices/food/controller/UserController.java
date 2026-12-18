@@ -1,69 +1,57 @@
 package com.microservices.food.controller;
 
-import com.microservices.food.dto.UserRegisterRequest;
-import com.microservices.food.entity.User;
+import com.microservices.food.domain.User;
+import com.microservices.food.dto.CreateUserRequest;
+import com.microservices.food.dto.UserProfileResponse;
 import com.microservices.food.repository.UserRepository;
-import com.microservices.food.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/users")
-@Slf4j
 @RequiredArgsConstructor
-class UserController {
-    private final UserRepository repository;
-    private final UserService userService;
+public class UserController {
 
-    @PostMapping("/registerUser")
-    public ResponseEntity<User> registerUser(@Valid @RequestBody UserRegisterRequest userRegisterRequest) throws Exception {
-        log.info("UserController -> registerUser -> userRegisterRequest {}", userRegisterRequest);
-        var savedUser = userService.registerUser(userRegisterRequest);
-        return new ResponseEntity<>(savedUser, HttpStatus.CREATED);
+    private final UserRepository userRepository;
+
+    @PostMapping
+    public ResponseEntity<UserProfileResponse> registerUser(@Valid @RequestBody CreateUserRequest req) {
+        User user = User.builder()
+                .userName(req.userName())
+                .email(req.email())
+                .passwordHash(req.password())
+                .mobileNumber(req.mobileNumber())
+                .address(req.address())
+                .active(true)
+                .build();
+
+        userRepository.save(user);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new UserProfileResponse(user.getUserId(), user.getUserName(), user.getEmail(), user.getMobileNumber()));
     }
 
-    @PostMapping("/registerUsers")
-    public ResponseEntity<List<User>> registerUsers(@Valid @RequestBody List<UserRegisterRequest> userRegisterRequestList) throws Exception {
-        log.info("UserController -> registerUser -> userRegisterRequestList {}", userRegisterRequestList);
-        var savedUsers = userService.registerUser(userRegisterRequestList);
-        return new ResponseEntity<>(savedUsers, HttpStatus.CREATED);
+    @GetMapping("/{userId}")
+    public ResponseEntity<UserProfileResponse> getUserProfile(@PathVariable String userId) {
+        return userRepository.findById(userId)
+                .filter(User::isActive)
+                .map(user -> ResponseEntity.ok(new UserProfileResponse(
+                        user.getUserId(), user.getUserName(), user.getEmail(), user.getMobileNumber())))
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable UUID userId, @Valid @RequestBody UserRegisterRequest userUpdateRequest) throws Exception {
-
-        log.info("UserController -> updateUser -> id: {}, userUpdateRequest: {}", userId, userUpdateRequest);
-
-        User updatedUser = userService.updateUser(userId, userUpdateRequest);
-        return new ResponseEntity<>(updatedUser, HttpStatus.OK); // 👈 Returns 200 OK
+    @GetMapping
+    public ResponseEntity<List<UserProfileResponse>> getAllUsers() {
+        List<UserProfileResponse> users = userRepository.findAll().stream()
+                .filter(User::isActive)
+                .map(u -> new UserProfileResponse(u.getUserId(), u.getUserName(), u.getEmail(), u.getMobileNumber()))
+                .toList();
+        return ResponseEntity.ok(users);
     }
 
-    @DeleteMapping("/deleteUser/{userId}")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID userId) throws Exception {
-
-        log.info("UserController -> deleteUser -> userId: {}", userId);
-
-        userService.deleteUser(userId);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-    }
-
-    @DeleteMapping("/deleteUser/userName/{userName}")
-    public ResponseEntity<Void> deleteUserByUserName(@PathVariable String userName) throws Exception {
-        log.info("UserController -> deleteUserByUserName -> userName: {}", userName);
-
-        userService.deleteUserByUserName(userName);
-        return new ResponseEntity<>(HttpStatus.NO_CONTENT);
-    }
-
-    @GetMapping("/{id}")
-    public User getUser(@PathVariable UUID id) {
-        return repository.findById(id).orElseThrow(() -> new RuntimeException("Profile missing"));
-    }
 }

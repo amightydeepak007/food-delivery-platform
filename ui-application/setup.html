@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FoodPulse • Setup User & Restaurant</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #090d16; color: #f1f5f9; padding: 24px; }
+        .container { max-width: 960px; margin: 0 auto; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid #1e293b; }
+        .top-bar h1 { font-size: 20px; font-weight: 800; }
+        .top-bar h1 span { color: #fb923c; }
+        .btn-link { text-decoration: none; padding: 8px 14px; border-radius: 10px; background: #1e293b; border: 1px solid #334155; color: #f8fafc; font-size: 13px; font-weight: 700; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+        .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .card h2 { font-size: 15px; color: #fb923c; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
+        input { width: 100%; background: #090d16; border: 1px solid #334155; color: #f8fafc; border-radius: 10px; padding: 10px; font-size: 13px; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 12px; background: linear-gradient(135deg, #f97316, #ea580c); color: #090d16; font-size: 13px; font-weight: 800; cursor: pointer; margin-top: 4px; }
+        .msg { font-size: 12px; font-family: monospace; color: #6ee7b7; min-height: 20px; word-break: break-all; }
+        .err { color: #fda4af; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-bar">
+        <h1>FoodPulse <span>Setup</span></h1>
+        <a href="index.html" class="btn-link">← Back to Live Dashboard</a>
+    </div>
+
+    <div class="grid">
+        <!-- Card 1: Register User -->
+        <div class="card">
+            <h2>1. Register Customer (POST /api/users)</h2>
+            <div class="row">
+                <div>
+                    <label>User Name</label>
+                    <input type="text" id="uName" value="Deepak" />
+                </div>
+                <div>
+                    <label>Mobile Number</label>
+                    <input type="text" id="uMobile" value="9990077235" />
+                </div>
+            </div>
+            <div class="row">
+                <div>
+                    <label>Email</label>
+                    <input type="email" id="uEmail" value="deepak@foodpulse.local" />
+                </div>
+                <div>
+                    <label>Password</label>
+                    <input type="password" id="uPass" value="Password@123" />
+                </div>
+            </div>
+            <div>
+                <label>Delivery Address</label>
+                <input type="text" id="uAddr" value="MG Road, Patna" />
+            </div>
+            <button onclick="registerUser()">Register User & Save UUID</button>
+            <div id="uMsg" class="msg"></div>
+        </div>
+
+        <!-- Card 2: Register Restaurant & Menu Item -->
+        <div class="card">
+            <h2>2. Register Restaurant & Menu Item</h2>
+            <div class="row">
+                <div>
+                    <label>Restaurant Name</label>
+                    <input type="text" id="rName" value="Spice Kitchen" />
+                </div>
+                <div>
+                    <label>Cuisine Type</label>
+                    <input type="text" id="rCuisine" value="Indian" />
+                </div>
+            </div>
+            <div>
+                <label>Restaurant Address</label>
+                <input type="text" id="rAddr" value="MG Road, Patna" />
+            </div>
+            <div class="row">
+                <div>
+                    <label>Menu Item Name</label>
+                    <input type="text" id="iName" value="Paneer Tikka" />
+                </div>
+                <div>
+                    <label>Item Price (₹)</label>
+                    <input type="number" id="iPrice" value="250" />
+                </div>
+            </div>
+            <button onclick="registerRestaurant()">Create Restaurant & Item</button>
+            <div id="rMsg" class="msg"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const GATEWAY = 'http://localhost:8080';
+
+    async function registerUser() {
+      const msg = document.getElementById('uMsg');
+      msg.className = 'msg';
+      msg.innerText = 'Saving user...';
+      try {
+        const res = await fetch(GATEWAY + '/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userName: document.getElementById('uName').value,
+            email: document.getElementById('uEmail').value,
+            password: document.getElementById('uPass').value,
+            mobileNumber: document.getElementById('uMobile').value,
+            address: document.getElementById('uAddr').value,
+            active: true
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || data.error || 'HTTP ' + res.status);
+
+        const userId = data.userId || data.id;
+        localStorage.setItem('fp_user', JSON.stringify({
+          userId: userId,
+          userName: data.userName || document.getElementById('uName').value,
+          email: data.email || document.getElementById('uEmail').value
+        }));
+        msg.innerText = 'Saved! userId = ' + userId;
+      } catch (e) {
+        msg.className = 'msg err';
+        msg.innerText = 'Error: ' + e.message;
+      }
+    }
+
+    async function registerRestaurant() {
+      const msg = document.getElementById('rMsg');
+      msg.className = 'msg';
+      msg.innerText = 'Creating restaurant...';
+      try {
+        const rRes = await fetch(GATEWAY + '/api/restaurants', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            restaurantName: document.getElementById('rName').value,
+            name: document.getElementById('rName').value,
+            address: document.getElementById('rAddr').value,
+            cuisineType: document.getElementById('rCuisine').value,
+            open: true
+          })
+        });
+        const rData = await rRes.json();
+        if (!rRes.ok) throw new Error(rData.message || rData.error || 'HTTP ' + rRes.status);
+
+        const restaurantId = rData.restaurantId || rData.id;
+        msg.innerText = 'Restaurant created. Adding menu item...';
+
+        const iRes = await fetch(GATEWAY + '/api/restaurants/' + restaurantId + '/items', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('iName').value,
+            itemName: document.getElementById('iName').value,
+            price: Number(document.getElementById('iPrice').value),
+            available: true
+          })
+        });
+        const iData = await iRes.json();
+        if (!iRes.ok) throw new Error(iData.message || iData.error || 'HTTP ' + iRes.status);
+
+        const itemId = iData.itemId || iData.id;
+        const existingMenu = JSON.parse(localStorage.getItem('fp_menu') || '[]');
+        existingMenu.push({
+          restaurantId: restaurantId,
+          itemId: itemId,
+          restaurant: rData.restaurantName || rData.name || document.getElementById('rName').value,
+          item: iData.name || iData.itemName || document.getElementById('iName').value,
+          price: iData.price || Number(document.getElementById('iPrice').value)
+        });
+        localStorage.setItem('fp_menu', JSON.stringify(existingMenu));
+        msg.innerText = 'Saved! restaurantId = ' + restaurantId + ' | itemId = ' + itemId;
+      } catch (e) {
+        msg.className = 'msg err';
+        msg.innerText = 'Error: ' + e.message;
+      }
+    }
+</script>
+</body>
+</html>
