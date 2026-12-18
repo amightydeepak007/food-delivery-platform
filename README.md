@@ -182,3 +182,41 @@ Once all services show as `UP` in the **Eureka Dashboard** (`http://localhost:87
 
 * **Gateway `Connection refused` to LAN IP (`192.168.x.x`):** Ensure `eureka.instance.hostname=localhost` and `eureka.instance.prefer-ip-address=false` are set in local `application.yml` files so Wi-Fi IP changes don't leave stale entries in Eureka.
 * **`Duplicate request in flight`:** Caused by reusing an `Idempotency-Key` while a request is still processing or stuck in Redis. Generate a new UUID per request or clear the lock key in Redis.
+
+---
+
+## ☸️ Kubernetes & Multi-Environment Helm Deployment
+
+The platform includes a parameterized Helm chart (`helm/food-delivery-platform/`) and a centralized containerization setup supporting **Local**, **Dev**, **SIT**, **UAT**, and **Prod** environments.
+
+### Containerization Strategy
+- **Backend Microservices (`./Dockerfile`):** A single parameterized Java 21 runtime image (`eclipse-temurin:21-jre-alpine` with ZGC) shared across all 8 Spring Boot services via `--build-arg SERVICE_NAME=<module>`.
+- **Frontend (`./ui-application/Dockerfile`):** Multi-stage Node 20 + Vite build packaged into a lightweight Nginx Alpine image.
+
+### Environment Configurations
+- `values-local.yaml` — Single-replica pods with in-cluster PostgreSQL, Redis, KRaft Kafka, Mailpit, and `256Mi` JVM heap caps for local clusters (Docker Desktop / Minikube / Kind).
+- `values-dev.yaml` / `values-sit.yaml` — Shared cluster testing with `ghcr.io` tagged images and NGINX Ingress routing.
+- `values-uat.yaml` / `values-prod.yaml` — High-availability multi-replica deployments (`2–3` replicas), TLS-enabled Ingress, and external managed databases/brokers (`infra.*.enabled=false`).
+
+### One-Command Local Kubernetes Deployment
+```bash
+./deploy-local.sh
+```
+This script builds all Maven JARs, constructs all 9 Docker images, loads them into your local Kubernetes context, and installs the Helm release into the `food-delivery` namespace.
+
+To deploy to a specific environment manually:
+```bash
+helm upgrade --install food-delivery ./helm/food-delivery-platform \
+  -f ./helm/food-delivery-platform/values-prod.yaml \
+  --namespace food-delivery --create-namespace
+```
+
+---
+
+## ⚙️ GitHub Actions CI/CD Pipeline
+
+Every push or pull request to `main` triggers `.github/workflows/ci-cd.yml`:
+
+1. **Helm Validation (`helm-lint`):** Lints all 5 environment values files (`local`, `dev`, `sit`, `uat`, `prod`) and dry-runs production manifest rendering.
+2. **Maven Build (`build-maven`):** Compiles and verifies all Java 21 modules and shares compiled JAR artifacts across jobs.
+3. **Parallel Container Builds (`build-backend-images` & `build-ui-image`):** Builds all 9 Docker images in parallel using Docker Buildx and pushes `:latest` and `:<git-sha>` tags to **GitHub Container Registry (`ghcr.io`)** on pushes to `main`.
