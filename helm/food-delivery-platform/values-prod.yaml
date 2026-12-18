@@ -1,0 +1,62 @@
+global:
+  springProfile: prod
+  imagePullPolicy: Always
+  jvmOpts: "-Xmx1024m -Xms512m"
+
+infra:
+  postgres: { enabled: false }
+  redis: { enabled: false }
+  kafka: { enabled: false }
+  mailpit: { enabled: false }
+
+externalConfig:
+  postgresHost: "amazonaws.com"
+  kafkaBrokers: "amazonaws.com,amazonaws.com"
+  redisHost: "amazonaws.com"
+  mailHost: "amazonaws.com"
+  mailPort: "587"
+
+services:
+  discovery-server:
+    image: ghcr.io/amightydeepak007/food-delivery-discovery-server:1.0.0
+    replicas: 2
+    resources:
+      requests: { memory: "512Mi", cpu: "250m" }
+      limits: { memory: "1Gi", cpu: "500m" }
+  api-gateway:
+    image: ghcr.io/amightydeepak007/food-delivery-api-gateway:1.0.0
+    replicas: 3
+    resources:
+      requests: { memory: "512Mi", cpu: "500m" }
+      limits: { memory: "1Gi", cpu: "1000m" }
+  user-service:
+    image: ghcr.io/amightydeepak007/food-delivery-user-service:1.0.0
+    replicas: 2
+  restaurant-service:
+    image: ghcr.io/amightydeepak007/food-delivery-restaurant-service:1.0.0
+    replicas: 2
+  order-service:
+    image: ghcr.io/amightydeepak007/food-delivery-order-service:1.0.0
+    replicas: 3
+    resources:
+      requests: { memory: "1Gi", cpu: "500m" }
+      limits: { memory: "1.5Gi", cpu: "1000m" }
+  payment-service:
+    image: ghcr.io/amightydeepak007/food-delivery-payment-service:1.0.0
+    replicas: 2
+  delivery-service:
+    image: ghcr.io/amightydeepak007/food-delivery-delivery-service:1.0.0
+    replicas: 2
+  notification-service:
+    image: ghcr.io/amightydeepak007/food-delivery-notification-service:1.0.0
+    replicas: 2
+  ui-application:
+    image: ghcr.io/amightydeepak007/food-delivery-ui-application:1.0.0
+    replicas: 2
+
+ingress:
+  enabled: true
+  host: https://fooddelivery.com
+  tls:
+    enabled: true
+    secretName: food-delivery-prod-tls

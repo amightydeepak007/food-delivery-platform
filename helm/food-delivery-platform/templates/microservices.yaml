@@ -1,0 +1,68 @@
+{{- $pgHost := ternary "postgres-service" .Values.externalConfig.postgresHost .Values.infra.postgres.enabled -}}
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    app: {{ $name }}
+spec:
+  strategy:
+    type: Recreate
+  replicas: {{ $svc.replicas | default 1 }}
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: {{ $svc.image }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: {{ $svc.port }}
+          envFrom:
+            - configMapRef:
+                name: food-delivery-shared-config
+          env:
+            - name: SERVER_PORT
+              value: {{ $svc.port | quote }}
+            {{- if $svc.dbName }}
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://{{ $pgHost }}:{{ $.Values.externalConfig.postgresPort }}/{{ $svc.dbName }}"
+            - name: SPRING_DATASOURCE_USERNAME
+              value: {{ $.Values.infra.postgres.user | quote }}
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: {{ $.Values.infra.postgres.password | quote }}
+            {{- end }}
+          readinessProbe:
+            tcpSocket:
+              port: {{ $svc.port }}
+            initialDelaySeconds: 25
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: {{ $svc.port }}
+            initialDelaySeconds: 120
+            periodSeconds: 15
+          {{- if $svc.resources }}
+          resources:
+            {{- toYaml $svc.resources | nindent 12 }}
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ $name }}
+  ports:
+    - port: {{ $svc.port }}
+      targetPort: {{ $svc.port }}
+{{- end }}

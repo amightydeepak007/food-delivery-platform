@@ -1,0 +1,105 @@
+global:
+  namespace: food-delivery
+  imagePullPolicy: IfNotPresent
+  springProfile: k8s
+  jvmOpts: "-Xmx256m -Xms128m"
+
+infra:
+  postgres:
+    enabled: true
+    image: postgres:16-alpine
+    storage: 5Gi
+    user: postgres
+    password: secretpassword
+    databases:
+      - user_service_db
+      - restaurant_service_db
+      - order_service_db
+      - payment_service_db
+      - delivery_service_db
+      - notification_service_db
+  redis:
+    enabled: true
+    image: redis:7-alpine
+  kafka:
+    enabled: true
+    image: confluentinc/cp-kafka:7.4.0
+  mailpit:
+    enabled: true
+    image: axllent/mailpit:latest
+
+externalConfig:
+  postgresHost: "postgres-service"
+  postgresPort: "5432"
+  kafkaBrokers: "kafka-service:9092"
+  redisHost: "redis-service"
+  redisPort: "6379"
+  mailHost: "mailpit-service"
+  mailPort: "1025"
+
+services:
+  discovery-server:
+    image: food-delivery/discovery-server:latest
+    port: 8761
+    replicas: 1
+    resources:
+      requests: { memory: "384Mi", cpu: "200m" }
+      limits: { memory: "512Mi", cpu: "500m" }
+
+  api-gateway:
+    image: food-delivery/api-gateway:latest
+    port: 8080
+    replicas: 1
+    resources:
+      requests: { memory: "384Mi", cpu: "250m" }
+      limits: { memory: "512Mi", cpu: "500m" }
+
+  user-service:
+    image: food-delivery/user-service:latest
+    port: 8081
+    dbName: user_service_db
+    replicas: 1
+
+  restaurant-service:
+    image: food-delivery/restaurant-service:latest
+    port: 8082
+    dbName: restaurant_service_db
+    replicas: 1
+
+  order-service:
+    image: food-delivery/order-service:latest
+    port: 8083
+    dbName: order_service_db
+    replicas: 1
+
+  payment-service:
+    image: food-delivery/payment-service:latest
+    port: 8084
+    dbName: payment_service_db
+    replicas: 1
+
+  delivery-service:
+    image: food-delivery/delivery-service:latest
+    port: 8085
+    dbName: delivery_service_db
+    replicas: 1
+
+  notification-service:
+    image: food-delivery/notification-service:latest
+    port: 8086
+    dbName: notification_service_db
+    replicas: 1
+
+  ui-application:
+    image: food-delivery/ui-application:latest
+    port: 80
+    healthPath: /
+    replicas: 1
+
+ingress:
+  enabled: false
+  className: nginx
+  host: food-delivery.local
+  tls:
+    enabled: false
+    secretName: food-delivery-tls

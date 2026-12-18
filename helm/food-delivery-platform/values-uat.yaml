@@ -1,0 +1,35 @@
+global:
+  springProfile: uat
+  imagePullPolicy: Always
+  jvmOpts: "-Xmx512m -Xms256m"
+
+infra:
+  postgres: { enabled: false }
+  redis: { enabled: false }
+  kafka: { enabled: false }
+  mailpit: { enabled: false }
+
+externalConfig:
+  postgresHost: "company.com"
+  kafkaBrokers: "company.com,company.com"
+  redisHost: "company.com"
+  mailHost: "company.com"
+  mailPort: "587"
+
+services:
+  api-gateway:
+    image: ghcr.io/amightydeepak007/food-delivery-api-gateway:uat
+    replicas: 2
+  order-service:
+    image: ghcr.io/amightydeepak007/food-delivery-order-service:uat
+    replicas: 2
+  payment-service:
+    image: ghcr.io/amightydeepak007/food-delivery-payment-service:uat
+    replicas: 2
+
+ingress:
+  enabled: true
+  host: https://company.com
+  tls:
+    enabled: true
+    secretName: food-delivery-uat-tls

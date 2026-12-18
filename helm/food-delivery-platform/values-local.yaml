@@ -1,0 +1,17 @@
+global:
+  springProfile: local
+  imagePullPolicy: IfNotPresent
+  jvmOpts: "-Xmx256m -Xms128m"
+
+infra:
+  postgres: { enabled: true }
+  redis: { enabled: true }
+  kafka: { enabled: true }
+  mailpit: { enabled: true }
+
+ingress:
+  enabled: false
+  host: food-delivery.local
+  tls:
+    enabled: false
+    secretName: food-delivery-local-tls

@@ -1,0 +1,28 @@
+global:
+  springProfile: sit
+  imagePullPolicy: Always
+  jvmOpts: "-Xmx512m -Xms256m"
+
+infra:
+  postgres: { enabled: true }
+  redis: { enabled: true }
+  kafka: { enabled: true }
+  mailpit: { enabled: true }
+
+services:
+  api-gateway:
+    image: ghcr.io/amightydeepak007/food-delivery-api-gateway:sit
+    replicas: 2
+  order-service:
+    image: ghcr.io/amightydeepak007/food-delivery-order-service:sit
+    replicas: 2
+  user-service:
+    image: ghcr.io/amightydeepak007/food-delivery-user-service:sit
+    replicas: 2
+
+ingress:
+  enabled: true
+  host: sit.fooddelivery.internal
+  tls:
+    enabled: false
+    secretName: food-delivery-sit-tls

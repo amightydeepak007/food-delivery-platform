@@ -1,0 +1,25 @@
+global:
+  springProfile: dev
+  imagePullPolicy: Always
+  jvmOpts: "-Xmx384m -Xms192m"
+
+infra:
+  postgres: { enabled: true }
+  redis: { enabled: true }
+  kafka: { enabled: true }
+  mailpit: { enabled: true }
+
+services:
+  api-gateway:
+    image: ghcr.io/amightydeepak007/food-delivery-api-gateway:dev
+    replicas: 1
+  order-service:
+    image: ghcr.io/amightydeepak007/food-delivery-order-service:dev
+    replicas: 1
+
+ingress:
+  enabled: true
+  host: dev.fooddelivery.internal
+  tls:
+    enabled: false
+    secretName: food-delivery-dev-tls
